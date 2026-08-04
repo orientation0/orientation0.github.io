@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Таблица лидеров</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="container">
+    <h1>🏆 Таблица лидеров</h1>
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Игрок</th>
+                <th>💰 Состояние</th>
+                <th>🖱️ Кликов</th>
+                <th>🏅 Доска почёта</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for leader in leaders %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ leader.username }}</td>
+                <td>{{ leader.money|int }}</td>
+                <td>{{ leader.total_clicks|int }}</td>
+                <td>{% if leader.reached_quadrillion %}✅ ({{ leader.reach_date }}){% else %}—{% endif %}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <a href="{{ url_for('index') }}">← Назад в игру</a>
+</div>
+</body>
+</html>

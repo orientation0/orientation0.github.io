@@ -1,0 +1,19 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>🚫 Забанен</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="container" style="text-align:center; margin-top:50px;">
+    <h1>🚫 Вы забанены</h1>
+    <p><strong>Причина:</strong> {{ reason }}</p>
+    <p><strong>Кто забанил:</strong> {{ banned_by }}</p>
+    <p><strong>Дата бана:</strong> {{ banned_at }}</p>
+    <p>Если считаете, что это ошибка, свяжитесь с администратором: 
+       <a href="https://t.me/Ryzendd" target="_blank" style="color: #4fc3f7;">@Ryzendd</a>
+    </p>
+</div>
+</body>
+</html>

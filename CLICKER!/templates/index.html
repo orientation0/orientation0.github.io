@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Кликер</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body id="game-body" style="background-color: {{ skins[user.background_skin].color if user.background_skin < skins|length else '#000000' }};">
+    <div class="container">
+        <div class="header">
+            <span>👤 {{ user.username }}</span>
+            <a href="{{ url_for('logout') }}">Выйти</a>
+            <a href="{{ url_for('leaderboard') }}">🏆 Лидеры</a>
+            {% if user.username == 'admin' %}
+                <a href="{{ url_for('admin_panel') }}" style="color: #ffd700;">👑 Админ-панель</a>
+            {% endif %}
+        </div>
+
+        <div class="stats">
+            <div class="money">💲 <span id="money">{{ user.money|int }}</span></div>
+            <div class="clicks">Всего кликов: <span id="total-clicks">{{ user.total_clicks|int }}</span></div>
+            <div class="income">💰 Автоклик: <span id="income">{{ user.autoclick_level }}</span> 💲/сек</div>
+            <div class="click-power">⚡ Сила клика: <span id="click-power">{{ 2 ** user.click_level }}</span></div>
+        </div>
+
+        <div class="click-area">
+            <button id="click-btn">💲 КЛИК!</button>
+            <div id="click-effect" class="click-effect"></div>
+        </div>
+
+        <div class="upgrades">
+            <div class="upgrade">
+                <h3>Улучшение клика</h3>
+                <p>Уровень: <span id="click-level">{{ user.click_level }}</span></p>
+                <p>Сила: <span id="click-power-display">{{ 2 ** user.click_level }}</span></p>
+                <p>Стоимость: 💲 <span id="click-cost">{{ 10 * (3 ** user.click_level) }}</span></p>
+                <button id="buy-click" class="buy-btn">Купить</button>
+            </div>
+            <div class="upgrade">
+                <h3>Автокликер</h3>
+                <p>Уровень: <span id="autoclick-level">{{ user.autoclick_level }}</span>/100</p>
+                <p>Доход: <span id="autoclick-income">{{ user.autoclick_level }}</span> 💲/сек</p>
+                <p>Стоимость: 💲 <span id="autoclick-cost">{{ 100 * ((user.autoclick_level + 1) ** 2) }}</span></p>
+                <button id="buy-autoclick" class="buy-btn">Купить</button>
+            </div>
+        </div>
+
+        <div class="skins">
+            <h3>Скины фона</h3>
+            <div class="skin-list">
+                {% for skin in skins %}
+                <div class="skin-item" data-skin-id="{{ skin.id }}">
+                    <div class="skin-preview" style="background-color: {{ skin.color }};"></div>
+                    <span>{{ skin.name }}</span>
+                    <span>💲 {{ skin.price }}</span>
+                    <button class="buy-skin-btn" data-skin-id="{{ skin.id }}">Выбрать</button>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="actions">
+            <button id="reset-btn">🔄 Начать заново</button>
+        </div>
+
+        {% if user.reached_quadrillion %}
+        <div class="achievement">
+            🎉 ПОЗДРАВЛЯЕМ! Вы достигли 10 квадриллионов! Вы на доске почёта!
+        </div>
+        {% endif %}
+
+        <!-- Сообщения (flash) -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

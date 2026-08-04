@@ -1,0 +1,211 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Админ-панель</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .container { max-width: 900px; margin: 20px auto; }
+        .user-card { background: #222; padding: 15px; border-radius: 10px; margin: 10px 0; }
+        .btn { background: #4fc3f7; color: #000; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; margin: 5px; }
+        .btn-danger { background: #e74c3c; color: #fff; }
+        .btn-success { background: #2ecc71; color: #000; }
+        .btn-warning { background: #f39c12; }
+        .log-entry { border-left: 3px solid #4fc3f7; padding: 5px 10px; margin: 5px 0; background: #333; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>👑 Админ-панель</h1>
+    <a href="{{ url_for('index') }}">← Назад в игру</a>
+    
+    <h2>🔍 Поиск пользователя</h2>
+    <input type="text" id="search-input" placeholder="Введите никнейм...">
+    <button onclick="searchUser()">Найти</button>
+    <div id="search-results"></div>
+
+    <div id="user-details" style="display:none;">
+        <h2>Детали пользователя</h2>
+        <div id="user-info"></div>
+        <h3>Действия</h3>
+        <div>
+            <input type="number" id="amount-input" placeholder="Сумма">
+            <button class="btn btn-success" onclick="giveMoney()">Выдать деньги</button>
+            <button class="btn btn-danger" onclick="takeMoney()">Забрать деньги</button>
+        </div>
+        <div>
+            <input type="text" id="ban-reason" placeholder="Причина бана">
+            <button class="btn btn-danger" onclick="banUser('username')">Бан по нику</button>
+            <button class="btn btn-danger" onclick="banUser('hardware')">Бан по железу</button>
+            <button class="btn btn-warning" onclick="unbanUser()">Разбан</button>
+        </div>
+        <div>
+            <input type="text" id="warn-text" placeholder="Текст предупреждения">
+            <button class="btn btn-warning" onclick="warnUser()">Предупреждение</button>
+        </div>
+        <div>
+            <input type="text" id="msg-text" placeholder="Сообщение с IP">
+            <button class="btn" onclick="sendMessage()">Кинуть ему его IP</button>
+        </div>
+        <h3>Логи активности</h3>
+        <div id="logs-container"></div>
+    </div>
+</div>
+
+<script>
+    let currentUserId = null;
+    let currentUsername = null;
+
+    function searchUser() {
+        const query = document.getElementById('search-input').value;
+        if (!query) return;
+        fetch('/admin/search?username=' + encodeURIComponent(query))
+            .then(r => r.json())
+            .then(users => {
+                const container = document.getElementById('search-results');
+                container.innerHTML = '';
+                users.forEach(u => {
+                    const div = document.createElement('div');
+                    div.className = 'user-card';
+                    div.innerHTML = `
+                        <strong>${u.username}</strong> | 💲 ${u.money} | 🖱️ ${u.total_clicks} | Уровень клика: ${u.click_level} | Авто: ${u.autoclick_level}
+                        <button onclick="selectUser(${u.id}, '${u.username}')">Выбрать</button>
+                    `;
+                    container.appendChild(div);
+                });
+            });
+    }
+
+    function selectUser(id, username) {
+        currentUserId = id;
+        currentUsername = username;
+        document.getElementById('user-details').style.display = 'block';
+        document.getElementById('user-info').innerHTML = `<strong>${username}</strong> (ID: ${id})`;
+        loadLogs(id);
+    }
+
+    function loadLogs(userId) {
+        fetch('/admin/logs?user_id=' + userId)
+            .then(r => r.json())
+            .then(logs => {
+                const container = document.getElementById('logs-container');
+                container.innerHTML = '';
+                logs.forEach(log => {
+                    const div = document.createElement('div');
+                    div.className = 'log-entry';
+                    if (log.type === 'transaction') {
+                        const data = log.data;
+                        div.innerHTML = `[${data.timestamp}] 💰 ${data.type === 'credit' ? '+' : '-'}${data.amount} 💲 | ${data.note}`;
+                    } else if (log.type === 'warning') {
+                        const data = log.data;
+                        div.innerHTML = `[${data.warned_at}] ⚠️ Предупреждение: ${data.warning_text} (от ${data.warned_by})`;
+                    }
+                    container.appendChild(div);
+                });
+            });
+    }
+
+    function giveMoney() {
+        const amount = document.getElementById('amount-input').value;
+        if (!currentUserId || !amount) return;
+        fetch('/admin/give', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({user_id: currentUserId, amount: parseFloat(amount)})
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.error) alert('❌ ' + data.error);
+            else alert('✅ Выдано ' + amount + ' 💲');
+            searchUser();
+            loadLogs(currentUserId);
+        });
+    }
+
+    function takeMoney() {
+        const amount = document.getElementById('amount-input').value;
+        if (!currentUserId || !amount) return;
+        fetch('/admin/take', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({user_id: currentUserId, amount: parseFloat(amount)})
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.error) alert('❌ ' + data.error);
+            else alert('✅ Забрано ' + amount + ' 💲');
+            searchUser();
+            loadLogs(currentUserId);
+        });
+    }
+
+    function banUser(type) {
+        const reason = document.getElementById('ban-reason').value || 'Нарушение правил';
+        if (!currentUserId) return;
+        fetch('/admin/search?username=' + currentUsername)
+            .then(r => r.json())
+            .then(users => {
+                const user = users.find(u => u.id === currentUserId);
+                if (!user) return;
+                const targetValue = type === 'username' ? user.username : user.hardware_id;
+                if (!targetValue) { alert('Не найден hardware_id'); return; }
+                fetch('/admin/ban', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({target_type: type, target_value: targetValue, reason: reason})
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.error) alert('❌ ' + data.error);
+                    else alert('✅ Пользователь забанен');
+                });
+            });
+    }
+
+    function unbanUser() {
+        // Для простоты запросим ID бана через prompt
+        const banId = prompt('Введите ID бана (посмотрите в базе данных)');
+        if (!banId) return;
+        fetch('/admin/unban', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ban_id: parseInt(banId)})
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.error) alert('❌ ' + data.error);
+            else alert('✅ Разбанен');
+        });
+    }
+
+    function warnUser() {
+        const text = document.getElementById('warn-text').value;
+        if (!currentUserId || !text) return;
+        fetch('/admin/warn', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({user_id: currentUserId, warning_text: text})
+        })
+        .then(r => r.json())
+        .then(data => {
+            alert('⚠️ Предупреждение отправлено');
+            loadLogs(currentUserId);
+        });
+    }
+
+    function sendMessage() {
+        const msg = document.getElementById('msg-text').value || 'Ваш IP: ' + window.location.hostname;
+        if (!currentUserId) return;
+        fetch('/admin/send_message', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({user_id: currentUserId, message: msg})
+        })
+        .then(r => r.json())
+        .then(data => {
+            alert('📨 Сообщение отправлено');
+        });
+    }
+</script>
+</body>
+</html>
